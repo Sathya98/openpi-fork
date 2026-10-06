@@ -1033,6 +1033,35 @@ _CONFIGS = [
         keep_period=7_500,
         fsdp_devices=1,
     ),
+    #
+    # RL4VLAs (branch pi05_openpi, 2026-10-06): full-FT on pepper_var_both10ep_aligned
+    # (10 real + 10 DreMa twins, the corpus of OpenVLA-L1 baseline_l1_pepper_var_both10ep_aligned).
+    # Verbatim copy of pi05_drema_libero_full_b32_15k with the pepper repo_id; same inputs as
+    # the robot's pi05_pepper_lora_b16_15k (front camera + prompt, no state, action_horizon 8).
+    # Shard with --fsdp-devices=<n GPUs> on cards smaller than ~80 GB.
+    #
+    TrainConfig(
+        name="pi05_drema_pepper_both10ep_aligned_full_b32_15k",
+        model=pi0_config.Pi0Config(pi05=True, action_horizon=8, discrete_state_input=False),
+        data=DremaDataConfig(
+            repo_id="pepper_var_both10ep_aligned_lrd",
+            base_config=DataConfig(prompt_from_task=True),
+        ),
+        batch_size=32,
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=15_000,
+            decay_lr=5e-6,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        ema_decay=0.999,
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        num_train_steps=15_000,
+        save_interval=7_500,
+        keep_period=7_500,
+        fsdp_devices=1,
+    ),
     TrainConfig(
         name="pi05_drema_libero_lora_b8_150k",
         model=pi0_config.Pi0Config(
