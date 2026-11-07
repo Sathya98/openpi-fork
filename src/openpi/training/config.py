@@ -1064,6 +1064,29 @@ _CONFIGS = [
         ),
         fsdp_devices=1,
     ),
+    # ExMachina-alpha backup arm: pi05_drema_libero_full_b32_15k's whole-model recipe on the real-once data set.
+    TrainConfig(
+        name="pi05_drema_libero_alpha_r0_full_b32_15k",
+        model=pi0_config.Pi0Config(pi05=True, action_horizon=8, discrete_state_input=False),
+        data=DremaDataConfig(
+            repo_id="libero_object_alpha_aug_r0_lrd",
+            base_config=DataConfig(prompt_from_task=True),
+        ),
+        batch_size=32,
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=15_000,
+            decay_lr=5e-6,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        ema_decay=0.999,
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        num_train_steps=15_000,
+        save_interval=1_500,
+        keep_period=7_500,
+        fsdp_devices=1,
+    ),
     # ExMachina-alpha aug arms: same recipe as the real control; 30 real demos + twins + DreMa augs.
     TrainConfig(
         name="pi05_drema_libero_alpha_r0_expert_b32_15k",
