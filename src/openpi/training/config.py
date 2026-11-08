@@ -1140,6 +1140,55 @@ _CONFIGS = [
         ),
         fsdp_devices=1,
     ),
+    # ExMachina-beta LIBERO Object (one real demo per task + its twin + augs), real-once; alpha recipes, data swapped.
+    TrainConfig(
+        name="pi05_drema_libero_beta_r0_expert_b32_15k",
+        model=pi0_config.Pi0Config(pi05=True, action_horizon=8, discrete_state_input=False),
+        data=DremaDataConfig(
+            repo_id="libero_object_beta_aug_r0_lrd",
+            base_config=DataConfig(prompt_from_task=True),
+        ),
+        batch_size=32,
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=750,
+            peak_lr=5e-5,
+            decay_steps=15_000,
+            decay_lr=5e-6,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        ema_decay=0.999,
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        num_train_steps=15_000,
+        save_interval=1_500,
+        keep_period=1_500,
+        freeze_filter=nnx.Any(
+            nnx_utils.PathRegex(".*img.*"),
+            nnx.All(nnx_utils.PathRegex(".*llm.*"), nnx.Not(nnx_utils.PathRegex(".*llm.*_1.*"))),
+        ),
+        fsdp_devices=1,
+    ),
+    TrainConfig(
+        name="pi05_drema_libero_beta_r0_full_b32_15k",
+        model=pi0_config.Pi0Config(pi05=True, action_horizon=8, discrete_state_input=False),
+        data=DremaDataConfig(
+            repo_id="libero_object_beta_aug_r0_lrd",
+            base_config=DataConfig(prompt_from_task=True),
+        ),
+        batch_size=32,
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=15_000,
+            decay_lr=5e-6,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        ema_decay=0.999,
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        num_train_steps=15_000,
+        save_interval=1_500,
+        keep_period=7_500,
+        fsdp_devices=1,
+    ),
     #
     # RL4VLAs (branch pi05_openpi, 2026-10-06): full-FT on pepper_var_both10ep_aligned
     # (10 real + 10 DreMa twins, the corpus of OpenVLA-L1 baseline_l1_pepper_var_both10ep_aligned).
